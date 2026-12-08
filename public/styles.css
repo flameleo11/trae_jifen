@@ -212,15 +212,36 @@ mark { background: #ffe58f; color: inherit; border-radius: 3px; padding: 0 1px; 
 .pill.muted { color: var(--muted); }
 .pill.ok { color: var(--green); background: var(--green-soft); border-color: #cdeed9; }
 
-.chart { padding-top: 2px; }
+.chart { padding-top: 0; position: relative; }
 .line-chart { width: 100%; height: auto; display: block; overflow: visible; }
 .chart-grid-line { stroke: #eef1f7; stroke-width: 1; }
 .chart-axis-label { fill: #9aa3b8; font-size: 10px; font-family: inherit; }
 .chart-line { fill: none; stroke: #2f6bff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.chart-node { fill: #ffffff; stroke: #2f6bff; stroke-width: 2; transition: r .12s ease, fill .12s ease; }
+.line-chart path { pointer-events: none; }
+.chart-node { fill: #ffffff; stroke: #2f6bff; stroke-width: 2; transition: r .12s ease, fill .12s ease; pointer-events: none; }
 .chart-node.empty { stroke: #c3cbdc; }
-.chart-node-group:hover .chart-node { r: 5; fill: #eaf0ff; }
-.chart-hit { fill: transparent; cursor: pointer; }
+.chart-node-group:hover .chart-node,
+.chart-node.active { r: 5; fill: #eaf0ff; stroke-width: 2.4; }
+.chart-hit { fill: transparent; cursor: pointer; outline: none; }
+.chart-guide {
+  position: absolute; width: 0;
+  border-left: 1px dashed #a9c0ff;
+  pointer-events: none; z-index: 1;
+}
+.chart-guide[hidden] { display: none; }
+.chart-tip {
+  position: absolute; z-index: 3;
+  transform: translate(-50%, -100%);
+  background: #1c2333; color: #fff;
+  padding: 6px 10px; border-radius: 8px;
+  font-size: 11.5px; line-height: 1.5; white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(10, 20, 50, .22);
+  pointer-events: none;
+}
+.chart-tip.below { transform: translate(-50%, 0); }
+.chart-tip[hidden] { display: none; }
+.chart-tip b { font-size: 13px; font-weight: 700; }
+.chart-tip .tip-date { margin-left: 6px; color: #b9c5dc; font-size: 10.5px; }
 .chart-empty { color: var(--muted); font-size: 12px; display: grid; place-items: center; min-height: 150px; width: 100%; }
 
 .plan-body { display: flex; flex-direction: column; gap: 10px; }

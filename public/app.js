@@ -305,20 +305,17 @@ function renderChart() {
     .map(
       (point) => `
       <g class="chart-node-group">
-        <circle cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="10" class="chart-hit">
-          <title>${escapeHtml(point.date)}：${formatCredits(point.value)} 积分</title>
-        </circle>
+        <circle cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="10" class="chart-hit" tabindex="0"
+          aria-label="${escapeHtml(point.date)}：${formatCredits(point.value)} 积分"></circle>
         <circle cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="${point.value > 0 ? 3.6 : 2.4}" class="chart-node ${
         point.value > 0 ? '' : 'empty'
-      }">
-          <title>${escapeHtml(point.date)}：${formatCredits(point.value)} 积分</title>
-        </circle>
+      }"></circle>
       </g>`
     )
     .join('');
 
   chart.innerHTML = `
-    <svg class="line-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="近 14 天积分趋势">
+    <svg class="line-chart" viewBox="0 0 ${width} ${height}" role="group" aria-label="近 14 天积分趋势">
       <defs>
         <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#2f6bff" stop-opacity="0.20"/>
@@ -330,7 +327,54 @@ function renderChart() {
       <path d="${line}" class="chart-line"/>
       ${nodes}
       ${xLabels}
-    </svg>`;
+    </svg>
+    <div class="chart-guide" id="chartGuide" hidden></div>
+    <div class="chart-tip" id="chartTip" hidden></div>`;
+
+  const tip = chart.querySelector('#chartTip');
+  const guide = chart.querySelector('#chartGuide');
+  const nodeEls = chart.querySelectorAll('.chart-node');
+  const hits = chart.querySelectorAll('.chart-hit');
+
+  const hideTip = () => {
+    tip.hidden = true;
+    guide.hidden = true;
+    nodeEls.forEach((node) => node.classList.remove('active'));
+  };
+
+  const showTip = (index) => {
+    const point = points[index];
+    const box = chart.getBoundingClientRect();
+    const left = (point.x / width) * box.width;
+    const top = (point.y / height) * box.height;
+    const bottom = (baseline / height) * box.height;
+
+    nodeEls.forEach((node) => node.classList.remove('active'));
+    nodeEls[index]?.classList.add('active');
+
+    guide.hidden = false;
+    guide.style.left = `${left}px`;
+    guide.style.top = `${top}px`;
+    guide.style.height = `${Math.max(0, bottom - top)}px`;
+
+    tip.hidden = false;
+    tip.innerHTML = `<b>${formatCredits(point.value)}</b> 积分<span class="tip-date">${escapeHtml(point.date)}</span>`;
+    const below = top < 52;
+    tip.classList.toggle('below', below);
+    tip.style.top = `${top + (below ? 12 : -10)}px`;
+    const half = tip.offsetWidth / 2;
+    const maxLeft = Math.max(half + 4, box.width - half - 4);
+    tip.style.left = `${Math.min(Math.max(left, half + 4), maxLeft)}px`;
+  };
+
+  hits.forEach((hit, index) => {
+    hit.addEventListener('mouseenter', () => showTip(index));
+    hit.addEventListener('mouseleave', hideTip);
+    hit.addEventListener('focus', () => showTip(index));
+    hit.addEventListener('blur', hideTip);
+    hit.addEventListener('click', () => showTip(index));
+  });
+  chart.onmouseleave = hideTip;
 
   const total = values.reduce((sum, value) => sum + value, 0);
   $('#chartSub').textContent = `近 14 天共 ${formatCredits(total)} 积分 · 来自本地缓存`;
