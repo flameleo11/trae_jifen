@@ -302,6 +302,85 @@
   .author:hover::after, .author:hover::before,
   .author:focus-visible::after, .author:focus-visible::before { opacity: 1; }
 
+  /* 邀请入口 */
+  .chip.invite {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-soft); border-color: #d6e2ff; color: var(--accent);
+  }
+  .chip.invite:hover { border-color: #b9cdff; background: #f1f5ff; }
+  .chip.invite svg { width: 13px; height: 13px; }
+
+  .foot-links { align-items: center; }
+  .foot-invite {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0; border: 0; background: none;
+    color: var(--text-2); font-size: 13px; font-weight: 650;
+  }
+  .foot-invite:hover { color: var(--accent); }
+  .foot-invite svg { width: 14px; height: 14px; }
+
+  .inline-invite {
+    padding: 0; border: 0; background: none; font-size: 12px;
+    color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px;
+  }
+  .inline-invite:hover { color: var(--accent); }
+
+  .invite-fab-wrap { position: fixed; right: 22px; bottom: 22px; z-index: 40; }
+  .invite-fab {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .88);
+    color: var(--text-2); display: grid; place-items: center;
+    box-shadow: 0 6px 18px rgba(20, 30, 60, .1);
+    opacity: .62; backdrop-filter: blur(8px);
+    transition: opacity .15s, transform .15s, color .15s, border-color .15s;
+  }
+  .invite-fab:hover { opacity: 1; color: var(--accent); border-color: #cfdcff; transform: translateY(-1px); }
+  .invite-fab svg { width: 18px; height: 18px; }
+  .fab-close {
+    position: absolute; top: -4px; right: -4px;
+    width: 17px; height: 17px; border-radius: 50%;
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    font-size: 11px; line-height: 1; display: grid; place-items: center;
+    opacity: 0; transition: opacity .15s, color .15s;
+  }
+  .invite-fab-wrap:hover .fab-close, .fab-close:focus-visible { opacity: 1; }
+  .fab-close:hover { color: #d92d20; }
+
+  .invite-pop {
+    position: fixed; width: 276px; padding: 18px;
+    background: #fff; border: 1px solid var(--border); border-radius: 15px;
+    box-shadow: 0 20px 50px rgba(20, 30, 60, .18);
+    z-index: 70; animation: inviteIn .16s ease;
+  }
+  .invite-pop[hidden] { display: none; }
+  @keyframes inviteIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .invite-pop .invite-badge {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 10px;
+  }
+  .invite-pop .invite-badge svg { width: 18px; height: 18px; }
+  .invite-pop h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .invite-pop p { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.65; }
+  .invite-pop p b { color: var(--accent); }
+  .invite-actions { display: flex; gap: 8px; margin-top: 13px; }
+  .invite-actions .btn { height: 34px; padding: 0 11px; font-size: 12px; border-radius: 9px; }
+  .invite-note { margin-top: 10px !important; font-size: 11px !important; color: var(--muted) !important; }
+  .invite-close {
+    position: absolute; top: 8px; right: 8px; width: 24px; height: 24px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted);
+    font-size: 15px; line-height: 1; display: grid; place-items: center;
+  }
+  .invite-close:hover { background: var(--surface-2); color: var(--text); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%);
+    background: rgba(28, 35, 51, .92); color: #fff; padding: 8px 14px;
+    border-radius: 9px; font-size: 12.5px; z-index: 80;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  }
+  .toast[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .invite-pop { animation: none; } }
+
   /* 动效 */
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
   .reveal.in { opacity: 1; transform: none; }
@@ -327,6 +406,10 @@
     .sec-head { margin-bottom: 30px; }
     section { padding: 54px 0; }
     .foot-meta { text-align: left; }
+    .foot-links { flex-wrap: wrap; gap: 12px; }
+    .invite-fab-wrap { right: 14px; bottom: 14px; }
+    .invite-pop { width: min(276px, calc(100vw - 24px)); }
+    .toast { bottom: 64px; }
   }
 </style>
 </head>
@@ -377,6 +460,10 @@
         <span class="chip">PM2 常驻</span>
         <span class="chip">登录态复用</span>
         <span class="chip">MIT License</span>
+        <button type="button" class="chip invite" data-invite-trigger aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5c-.9 0-1.7.5-2.1 1.2H5.5A1.5 1.5 0 0 0 4 5.2v1.3h12V5.2a1.5 1.5 0 0 0-1.5-1.5h-2.4A2.5 2.5 0 0 0 10 2.5Zm0 1.5c.4 0 .8.3.9.7H9.1c.1-.4.5-.7.9-.7ZM4 7.5v2h5v-2H4Zm7 0v2h5v-2h-5Zm-7 3v6a1 1 0 0 0 1 1h4v-7H4Zm6 7h4a1 1 0 0 0 1-1v-6h-5v7Z"/></svg>
+          邀请 +2,500
+        </button>
       </div>
     </div>
 
@@ -589,11 +676,38 @@
       <div class="foot-links">
         <a href="./feedback.html?type=cooperation">商业合作</a>
         <a href="./feedback.html">意见反馈</a>
+        <button type="button" class="foot-invite" data-invite-trigger aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5c-.9 0-1.7.5-2.1 1.2H5.5A1.5 1.5 0 0 0 4 5.2v1.3h12V5.2a1.5 1.5 0 0 0-1.5-1.5h-2.4A2.5 2.5 0 0 0 10 2.5Zm0 1.5c.4 0 .8.3.9.7H9.1c.1-.4.5-.7.9-.7ZM4 7.5v2h5v-2H4Zm7 0v2h5v-2h-5Zm-7 3v6a1 1 0 0 0 1 1h4v-7H4Zm6 7h4a1 1 0 0 0 1-1v-6h-5v7Z"/></svg>
+          邀请有礼
+        </button>
       </div>
-      <div>Copyright © <span id="year">2026</span> · 作者 <a class="author" href="mailto:flameleo11@163.com" data-tip="flameleo11@163.com">flameleo11</a> · MIT · 更新于 2026-12 · v1.0.0</div>
+      <div>Copyright © <span id="year">2026</span> · 作者 <a class="author" href="mailto:flameleo11@163.com" data-tip="flameleo11@163.com">flameleo11</a> · MIT · 更新于 2026-12 · v1.0.0 · <button type="button" class="inline-invite" data-invite-copy>邀请有礼</button></div>
     </div>
   </div>
 </footer>
+
+<div class="invite-fab-wrap" id="inviteFabWrap">
+  <button type="button" class="invite-fab" data-invite-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="邀请有礼" title="邀请有礼">
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5c-.9 0-1.7.5-2.1 1.2H5.5A1.5 1.5 0 0 0 4 5.2v1.3h12V5.2a1.5 1.5 0 0 0-1.5-1.5h-2.4A2.5 2.5 0 0 0 10 2.5Zm0 1.5c.4 0 .8.3.9.7H9.1c.1-.4.5-.7.9-.7ZM4 7.5v2h5v-2H4Zm7 0v2h5v-2h-5Zm-7 3v6a1 1 0 0 0 1 1h4v-7H4Zm6 7h4a1 1 0 0 0 1-1v-6h-5v7Z"/></svg>
+  </button>
+  <button type="button" class="fab-close" id="inviteFabClose" aria-label="隐藏邀请入口" title="隐藏 7 天">×</button>
+</div>
+
+<div class="invite-pop" id="invitePop" role="dialog" aria-label="邀请有礼" hidden>
+  <button type="button" class="invite-close" id="inviteClose" aria-label="关闭">×</button>
+  <div class="invite-badge">
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5c-.9 0-1.7.5-2.1 1.2H5.5A1.5 1.5 0 0 0 4 5.2v1.3h12V5.2a1.5 1.5 0 0 0-1.5-1.5h-2.4A2.5 2.5 0 0 0 10 2.5Zm0 1.5c.4 0 .8.3.9.7H9.1c.1-.4.5-.7.9-.7ZM4 7.5v2h5v-2H4Zm7 0v2h5v-2h-5Zm-7 3v6a1 1 0 0 0 1 1h4v-7H4Zm6 7h4a1 1 0 0 0 1-1v-6h-5v7Z"/></svg>
+  </div>
+  <h4>邀请有礼</h4>
+  <p>我在用 Trae AI 编程工具。通过我的邀请链接注册并登录桌面端，新用户一次性获得 <b>2,500 积分</b>。</p>
+  <div class="invite-actions">
+    <button type="button" class="btn primary" id="inviteCopy">复制邀请链接</button>
+    <a class="btn" id="inviteOpen" href="https://www.trae.cn/events/code-fission/76MDZUUK3BNG?utm_source=copy_link&amp;utm_medium=code_fission" target="_blank" rel="noopener noreferrer">打开邀请页</a>
+  </div>
+  <p class="invite-note">邀请奖励由 Trae 官方提供</p>
+</div>
+
+<div class="toast" id="toast" hidden></div>
 
 <script>
   const nav = document.getElementById('nav');
@@ -615,6 +729,107 @@
     { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
   );
   for (const el of document.querySelectorAll('.reveal')) observer.observe(el);
+
+  /* 邀请入口 */
+  const INVITE_URL = 'https://www.trae.cn/events/code-fission/76MDZUUK3BNG?utm_source=copy_link&utm_medium=code_fission';
+  const invitePop = document.getElementById('invitePop');
+  const toast = document.getElementById('toast');
+  let inviteTrigger = null;
+  let toastTimer;
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 1800);
+  }
+
+  function fallbackCopy(text, message) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+      showToast(message);
+    } catch {
+      showToast('复制失败，请手动复制');
+    }
+    area.remove();
+  }
+
+  function copyText(text, message) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(message)).catch(() => fallbackCopy(text, message));
+    } else {
+      fallbackCopy(text, message);
+    }
+  }
+
+  function closeInvite() {
+    invitePop.hidden = true;
+    for (const el of document.querySelectorAll('[data-invite-trigger]')) {
+      el.setAttribute('aria-expanded', 'false');
+    }
+    inviteTrigger = null;
+  }
+
+  function openInvite(trigger) {
+    if (inviteTrigger === trigger && !invitePop.hidden) {
+      closeInvite();
+      return;
+    }
+    closeInvite();
+    inviteTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
+    invitePop.hidden = false;
+
+    const rect = trigger.getBoundingClientRect();
+    const width = invitePop.offsetWidth;
+    const height = invitePop.offsetHeight;
+    const left = Math.min(Math.max(12, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 12);
+    let top = rect.bottom + 12;
+    if (top + height > window.innerHeight - 12) top = rect.top - height - 12;
+    top = Math.max(12, Math.min(top, window.innerHeight - height - 12));
+    invitePop.style.left = `${left}px`;
+    invitePop.style.top = `${top}px`;
+  }
+
+  for (const trigger of document.querySelectorAll('[data-invite-trigger]')) {
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openInvite(trigger);
+    });
+  }
+
+  document.getElementById('inviteClose').addEventListener('click', closeInvite);
+  document.getElementById('inviteCopy').addEventListener('click', () => copyText(INVITE_URL, '邀请链接已复制'));
+  for (const el of document.querySelectorAll('[data-invite-copy]')) {
+    el.addEventListener('click', () => copyText(INVITE_URL, '邀请链接已复制'));
+  }
+
+  document.addEventListener('click', (event) => {
+    if (!invitePop.hidden && !invitePop.contains(event.target)) closeInvite();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeInvite();
+  });
+  window.addEventListener('scroll', () => {
+    if (!invitePop.hidden) closeInvite();
+  }, { passive: true });
+  window.addEventListener('resize', closeInvite);
+
+  const fabWrap = document.getElementById('inviteFabWrap');
+  const FAB_HIDE_KEY = 'traeInviteFabHiddenUntil';
+  if (Number(localStorage.getItem(FAB_HIDE_KEY) || 0) > Date.now()) fabWrap.hidden = true;
+  document.getElementById('inviteFabClose').addEventListener('click', (event) => {
+    event.stopPropagation();
+    localStorage.setItem(FAB_HIDE_KEY, String(Date.now() + 7 * 86400000));
+    fabWrap.hidden = true;
+    closeInvite();
+  });
 </script>
 </body>
 </html>
