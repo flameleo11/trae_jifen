@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>意见反馈 · Trae Admin</title>
+<meta name="description" content="Trae Admin 意见反馈与商业合作：问题反馈、功能建议、定制开发与商务合作，可直接邮件联系作者。" />
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #fafbfd;
+    --border: #e6e9f0;
+    --text: #1c2333;
+    --text-2: #4a5368;
+    --muted: #8a92a6;
+    --accent: #2f6bff;
+    --accent-2: #6f9bff;
+    --accent-soft: #eaf0ff;
+    --green: #16a34a;
+    --green-soft: #e8f7ee;
+    --amber: #b45309;
+    --amber-soft: #fff5e5;
+    --red: #d92d20;
+    --red-soft: #fdeceb;
+    --shadow: 0 1px 2px rgba(20, 30, 60, .04), 0 12px 32px rgba(20, 30, 60, .06);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  .wrap { width: min(760px, calc(100% - 40px)); margin: 0 auto; }
+
+  /* 导航 */
+  .nav { background: rgba(255, 255, 255, .82); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.2px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px; color: #fff; font-size: 16px; font-weight: 800;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 16px rgba(47, 107, 255, .28);
+  }
+  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .back { font-size: 13.5px; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border); background: #fff; }
+  .back:hover { color: var(--accent); border-color: #cfdcff; background: var(--accent-soft); }
+  .back svg { width: 15px; height: 15px; }
+
+  /* 主体 */
+  main { padding: 46px 0 70px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--text-2); box-shadow: var(--shadow); }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  h1 { margin: 16px 0 10px; font-size: clamp(28px, 4vw, 38px); letter-spacing: -1px; line-height: 1.2; }
+  .lede { margin: 0 0 26px; color: var(--text-2); font-size: 14.5px; max-width: 620px; }
+  .lede a { color: var(--accent); font-weight: 600; }
+  .lede a:hover { text-decoration: underline; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; }
+  .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { font-size: 13px; font-weight: 650; color: var(--text-2); }
+  .field label span { color: var(--muted); font-weight: 500; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 10px; padding: 10px 12px; color: var(--text); outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .field textarea { min-height: 150px; resize: vertical; line-height: 1.7; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .field .hint { font-size: 11.5px; color: var(--muted); }
+  .field .error { font-size: 11.5px; color: var(--red); display: none; }
+  .field.invalid textarea { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+  .field.invalid .error { display: block; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px; border-radius: 11px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-weight: 650; font-size: 13.5px;
+    transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: #cfd6e4; box-shadow: 0 8px 20px rgba(30, 50, 110, .08); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), #4f83ff); border-color: transparent; color: #fff; box-shadow: 0 10px 24px rgba(47, 107, 255, .28); }
+  .btn.primary:hover { box-shadow: 0 14px 30px rgba(47, 107, 255, .34); }
+  .btn svg { width: 16px; height: 16px; }
+
+  .contact { margin-top: 18px; padding: 13px 15px; border-radius: 11px; background: var(--accent-soft); border: 1px solid #d6e2ff; color: #1f4fd1; font-size: 12.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .contact b { font-weight: 700; }
+  .note { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: rgba(28, 35, 51, .92); color: #fff; padding: 8px 14px; border-radius: 9px;
+    font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); z-index: 50;
+  }
+
+  /* 页脚 */
+  footer { border-top: 1px solid var(--border); padding: 30px 0 38px; }
+  .foot-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+  .foot-brand { display: flex; gap: 12px; align-items: flex-start; }
+  .foot-brand strong { font-size: 14px; }
+  .foot-brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); max-width: 320px; }
+  .foot-meta { font-size: 12px; color: var(--muted); text-align: right; }
+  .foot-meta a { color: var(--text-2); }
+  .foot-meta a:hover { color: var(--accent); }
+  .foot-links { display: flex; gap: 16px; justify-content: flex-end; margin-bottom: 8px; font-size: 13px; }
+  .foot-links a { color: var(--text-2); font-weight: 650; }
+  .foot-links a:hover { color: var(--accent); }
+  .author { position: relative; color: var(--accent); font-weight: 650; }
+  .author::after {
+    content: attr(data-tip);
+    position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%);
+    background: #1c2333; color: #fff; font-size: 11px; font-weight: 500;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .15s ease;
+    box-shadow: 0 8px 18px rgba(10, 20, 50, .22); z-index: 5;
+  }
+  .author::before {
+    content: ""; position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: #1c2333;
+    opacity: 0; transition: opacity .15s ease; z-index: 5;
+  }
+  .author:hover::after, .author:hover::before,
+  .author:focus-visible::after, .author:focus-visible::before { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .card { padding: 20px; }
+    main { padding: 32px 0 54px; }
+    .foot-meta { text-align: left; }
+    .foot-links { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="./">
+      <span class="brand-mark">T</span>
+      <span>Trae Admin<small>积分与项目管理后台</small></span>
+    </a>
+    <a class="back" href="./">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M16 9H6.8l3.6-3.6L9 4 3 10l6 6 1.4-1.4L6.8 11H16V9Z"/></svg>
+      返回主页
+    </a>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>意见反馈 · 商业合作</span>
+    <h1 id="pageTitle">意见反馈</h1>
+    <p class="lede" id="pageLede">
+      遇到问题、想提功能建议，或有定制开发 / 商业合作意向，都可以在这里直接写给作者。
+      点击发送后会打开你的邮件客户端，收件人是 <a href="mailto:flameleo11@163.com">flameleo11@163.com</a>。
+    </p>
+
+    <form class="card" id="feedbackForm" novalidate>
+      <div class="grid">
+        <div class="field">
+          <label for="type">反馈类型</label>
+          <select id="type" name="type">
+            <option value="问题反馈">问题反馈</option>
+            <option value="功能建议">功能建议</option>
+            <option value="合作咨询">合作咨询</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="name">称呼 <span>（可选）</span></label>
+          <input id="name" name="name" type="text" placeholder="怎么称呼你" autocomplete="name" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">回信邮箱 <span>（可选）</span></label>
+        <input id="email" name="email" type="email" placeholder="方便回信时填写" autocomplete="email" />
+      </div>
+
+      <div class="field" id="contentField">
+        <label for="content">反馈内容</label>
+        <textarea id="content" name="content" placeholder="描述遇到的问题、复现步骤，或你希望增加的功能；商业合作请说明合作方向与联系方式…"></textarea>
+        <div class="hint">发送时会自动带上反馈类型和当前页面地址，方便定位问题。</div>
+        <div class="error">请先填写反馈内容。</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" type="submit">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 4h16v2.2L10 11 2 6.2V4Zm0 3.9 8 4.6 8-4.6V16H2V7.9Z"/></svg>
+          用邮件发送反馈
+        </button>
+        <button class="btn" type="button" id="copyEmail">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7 3h8a2 2 0 0 1 2 2v8h-2V5H7V3Zm-2 4h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v8h8V9H5Z"/></svg>
+          复制邮箱
+        </button>
+      </div>
+
+      <div class="contact">
+        <span>联系邮箱</span>
+        <b>flameleo11@163.com</b>
+      </div>
+      <p class="note">如果本机没有配置邮件客户端，可以复制邮箱后手动发送。一般会在 1–2 个工作日内回复。</p>
+    </form>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <span class="brand-mark">T</span>
+      <div>
+        <strong>Trae Admin</strong>
+        <p>面向 Trae 本地数据的积分与项目管理后台。轻量、离线、可自托管。</p>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <div class="foot-links">
+        <a href="./feedback.html?type=cooperation">商业合作</a>
+        <a href="./feedback.html">意见反馈</a>
+      </div>
+      <div>Copyright © <span id="year">2026</span> · 作者 <a class="author" href="mailto:flameleo11@163.com" data-tip="flameleo11@163.com">flameleo11</a> · MIT · 更新于 2026-12 · v1.0.0</div>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+  const EMAIL = 'flameleo11@163.com';
+  const typeEl = document.getElementById('type');
+  const form = document.getElementById('feedbackForm');
+  const contentField = document.getElementById('contentField');
+  const contentEl = document.getElementById('content');
+  const toastEl = document.getElementById('toast');
+
+  const preset = new URLSearchParams(location.search).get('type');
+  if (preset === 'cooperation') {
+    typeEl.value = '合作咨询';
+    document.title = '商业合作 · Trae Admin';
+    document.getElementById('pageTitle').textContent = '商业合作';
+    document.getElementById('pageLede').innerHTML =
+      '定制开发、产品合作、渠道合作或其他商务事宜，欢迎直接联系作者。' +
+      '点击发送后会打开你的邮件客户端，收件人是 <a href="mailto:' + EMAIL + '">' + EMAIL + '</a>。';
+    contentEl.placeholder = '请说明合作方向、预期目标与联系方式，方便尽快对接…';
+  } else if (preset === 'bug' || preset === 'feature' || preset === 'other') {
+    const map = { bug: '问题反馈', feature: '功能建议', other: '其他' };
+    typeEl.value = map[preset];
+  }
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => { toastEl.hidden = true; }, 1600);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('邮箱已复制')).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); showToast('邮箱已复制'); } catch { showToast('复制失败，请手动复制'); }
+      area.remove();
+    }
+  }
+
+  document.getElementById('copyEmail').addEventListener('click', () => copyText(EMAIL));
+
+  contentEl.addEventListener('input', () => contentField.classList.remove('invalid'));
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const content = contentEl.value.trim();
+    if (!content) {
+      contentField.classList.add('invalid');
+      contentEl.focus();
+      showToast('请先填写反馈内容');
+      return;
+    }
+
+    const type = typeEl.value;
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const subject = `[Trae Admin][${type}] 反馈`;
+    const lines = [
+      `反馈类型：${type}`,
+      name ? `称呼：${name}` : null,
+      email ? `回信邮箱：${email}` : null,
+      '',
+      content,
+      '',
+      '---',
+      `页面地址：${location.href}`,
+      `提交时间：${new Date().toLocaleString('zh-CN')}`
+    ].filter((line) => line !== null);
+
+    location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  });
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

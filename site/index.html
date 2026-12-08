@@ -282,6 +282,25 @@
   .foot-meta { font-size: 12px; color: var(--muted); text-align: right; }
   .foot-meta a { color: var(--text-2); }
   .foot-meta a:hover { color: var(--accent); }
+  .foot-links { display: flex; gap: 16px; justify-content: flex-end; margin-bottom: 8px; font-size: 13px; }
+  .foot-links a { color: var(--text-2); font-weight: 650; }
+  .foot-links a:hover { color: var(--accent); }
+  .author { position: relative; color: var(--accent); font-weight: 650; }
+  .author::after {
+    content: attr(data-tip);
+    position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%);
+    background: #1c2333; color: #fff; font-size: 11px; font-weight: 500;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .15s ease;
+    box-shadow: 0 8px 18px rgba(10, 20, 50, .22); z-index: 5;
+  }
+  .author::before {
+    content: ""; position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: #1c2333;
+    opacity: 0; transition: opacity .15s ease; z-index: 5;
+  }
+  .author:hover::after, .author:hover::before,
+  .author:focus-visible::after, .author:focus-visible::before { opacity: 1; }
 
   /* 动效 */
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
@@ -567,8 +586,11 @@
       </div>
     </div>
     <div class="foot-meta">
-      <div>Node 24 · SQLite · PM2 · Playwright</div>
-      <div style="margin-top:6px">© <span id="year">2026</span> Trae Admin · MIT License · 仅本机使用</div>
+      <div class="foot-links">
+        <a href="./feedback.html?type=cooperation">商业合作</a>
+        <a href="./feedback.html">意见反馈</a>
+      </div>
+      <div>Copyright © <span id="year">2026</span> · 作者 <a class="author" href="mailto:flameleo11@163.com" data-tip="flameleo11@163.com">flameleo11</a> · MIT · 更新于 2026-12 · v1.0.0</div>
     </div>
   </div>
 </footer>
