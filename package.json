@@ -1,0 +1,15 @@
+{
+  "name": "trae-pm-admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Trae 账号、套餐、积分与本地项目管理后台",
+  "scripts": {
+    "start": "node server.mjs",
+    "sync": "node scripts/sync-once.mjs",
+    "login": "node scripts/sync-once.mjs --login"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}
