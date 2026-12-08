@@ -490,7 +490,7 @@ function renderProjects() {
             <span class="project-name">${highlight(project.name, query)}</span>
             <span class="project-badges">
               <span class="badge session">${project.sessions?.length || 0} 讨论</span>
-              ${project.credits ? `<span class="badge credit">${formatCredits(project.credits)}</span>` : ''}
+              ${project.credits ? `<span class="badge credit" title="${project.creditsEstimated ? '项目累计积分，部分轮次按会话时间窗口估算' : '项目累计积分，按日志 turn 映射精确统计'}">${project.creditsEstimated ? '≈' : ''}${formatCredits(project.credits)} 积分</span>` : ''}
             </span>
           </button>
           <div class="project-meta">
@@ -544,7 +544,7 @@ function renderDetail() {
   nameEl.textContent = project.name;
   pathEl.textContent = project.folder || '—';
   badge.hidden = false;
-  badge.textContent = `${project.sessions?.length || 0} 条讨论 · ${formatCredits(project.credits || 0)} 积分`;
+  badge.textContent = `${project.sessions?.length || 0} 条讨论 · ${project.creditsEstimated ? '≈' : ''}${formatCredits(project.credits || 0)} 积分`;
   if (project.isPseudo || !project.folder) {
     copyPath.hidden = true;
   } else {

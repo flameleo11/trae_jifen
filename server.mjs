@@ -17,7 +17,8 @@ import {
   latestSnapshot,
   getSessionProjectMap,
   listSessionInfo,
-  listProjectInfo
+  listProjectInfo,
+  listTurnSessions
 } from './lib/store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -151,7 +152,6 @@ function buildOverview() {
     });
   }
 
-  // 用量接口按“轮次”返回，没有会话 ID；按会话时间窗口做保守估算
   const sessionList = [...sessions.values()].filter((session) => session.createdAt || session.updatedAt);
   const turnRows = usageRecords.map((record) => ({
     id: record.sessionId,
@@ -162,7 +162,21 @@ function buildOverview() {
     mode: record.payload?.mode || ''
   }));
 
+  // 日志 metadata 提供 turn_id -> chat_session_id 的精确映射
+  const turnSessionMap = new Map(listTurnSessions().map((row) => [row.turnId, row.sessionId]));
+  const exactTurns = new Set();
   for (const turn of usageRecords) {
+    const sessionId = turnSessionMap.get(turn.sessionId);
+    if (!sessionId) continue;
+    const session = sessions.get(sessionId);
+    if (!session) continue;
+    session.credits = round((Number(session.credits) || 0) + (Number(turn.credits) || 0));
+    exactTurns.add(turn.sessionId);
+  }
+
+  // 未能精确匹配的轮次，按会话时间窗口保守估算
+  for (const turn of usageRecords) {
+    if (exactTurns.has(turn.sessionId)) continue;
     const turnMs = Date.parse(turn.createdAt || '');
     if (!Number.isFinite(turnMs)) continue;
     const matches = sessionList.filter((session) => {
@@ -204,6 +218,9 @@ function buildOverview() {
     });
     project.sessionCount = project.sessions.length;
     project.credits = round(project.sessions.reduce((sum, session) => sum + (Number(session.credits) || 0), 0));
+    project.creditsEstimated = project.sessions.some(
+      (session) => session.creditsEstimated && Number(session.credits) > 0
+    );
     const latestSessionMs = project.sessions.reduce(
       (max, session) => Math.max(max, Date.parse(session.updatedAt || session.createdAt || 0) || 0),
       0
