@@ -2,6 +2,7 @@
   "name": "trae-pm-admin",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Trae 账号、套餐、积分与本地项目管理后台",
   "scripts": {

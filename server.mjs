@@ -407,7 +407,25 @@ function autoSyncTick() {
 
 function serveStatic(request, response) {
   let pathname = decodeURIComponent(new URL(request.url, `http://${request.headers.host}`).pathname);
-  if (pathname === '/') pathname = '/index.html';
+
+  if (!pathname.endsWith('/')) {
+    // 目录路径补斜杠，便于 /dashboard 正确加载 /dashboard/
+    const candidate = path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^([/\\])+/, ''));
+    let isDir = false;
+    try {
+      isDir = fs.statSync(candidate).isDirectory();
+    } catch {
+      isDir = false;
+    }
+    if (isDir) {
+      response.writeHead(301, { Location: `${pathname}/` });
+      response.end();
+      return;
+    }
+  } else {
+    pathname += 'index.html';
+  }
+
   const filePath = path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^([/\\])+/, ''));
   if (!filePath.startsWith(PUBLIC_DIR)) {
     response.writeHead(403);

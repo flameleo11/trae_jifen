@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trae Admin · 本地积分与项目管理后台</title>
+<meta name="description" content="Trae 积分管理后台：账号、套餐、积分一屏概览，用量自动同步并缓存到本地 SQLite，项目与会话层级浏览，搜索即定位。" />
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #fafbfd;
+    --border: #e6e9f0;
+    --text: #1c2333;
+    --text-2: #4a5368;
+    --muted: #8a92a6;
+    --accent: #2f6bff;
+    --accent-2: #6f9bff;
+    --accent-soft: #eaf0ff;
+    --green: #16a34a;
+    --amber: #b45309;
+    --amber-soft: #fff5e5;
+    --shadow: 0 1px 2px rgba(20, 30, 60, .04), 0 12px 32px rgba(20, 30, 60, .06);
+    --shadow-lg: 0 24px 70px rgba(30, 50, 110, .16);
+    --radius: 18px;
+    --max: 1180px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+  svg { display: block; }
+  .wrap { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; }
+
+  /* 导航 */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(246, 247, 251, .78);
+    backdrop-filter: saturate(1.4) blur(14px);
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s, background .2s;
+  }
+  .nav.scrolled { border-bottom-color: var(--border); background: rgba(255, 255, 255, .86); }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.2px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px; color: #fff; font-size: 16px; font-weight: 800;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 16px rgba(47, 107, 255, .28);
+  }
+  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .nav-links { display: flex; align-items: center; gap: 26px; font-size: 13.5px; color: var(--text-2); }
+  .nav-links a { position: relative; padding: 4px 0; }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta { display: flex; align-items: center; gap: 10px; }
+
+  /* 按钮 */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 42px; padding: 0 18px; border-radius: 11px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-weight: 650; font-size: 13.5px;
+    transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: #cfd6e4; box-shadow: 0 8px 20px rgba(30, 50, 110, .08); }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), #4f83ff);
+    border-color: transparent; color: #fff;
+    box-shadow: 0 10px 24px rgba(47, 107, 255, .28);
+  }
+  .btn.primary:hover { box-shadow: 0 14px 30px rgba(47, 107, 255, .34); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--surface); }
+  .btn.lg { height: 48px; padding: 0 24px; font-size: 14.5px; border-radius: 12px; }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* 首屏 */
+  .hero { position: relative; overflow: hidden; padding: 72px 0 42px; }
+  .hero::before {
+    content: ""; position: absolute; inset: -30% -10% auto -10%; height: 640px; z-index: -1;
+    background:
+      radial-gradient(600px 320px at 22% 18%, rgba(47, 107, 255, .16), transparent 70%),
+      radial-gradient(520px 300px at 82% 8%, rgba(111, 155, 255, .18), transparent 72%);
+  }
+  .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 54px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--border); color: var(--text-2);
+    font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow);
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(22, 163, 74, .12); }
+  h1 {
+    margin: 20px 0 16px; font-size: clamp(34px, 4.6vw, 54px); line-height: 1.12;
+    letter-spacing: -1.6px; font-weight: 800;
+  }
+  h1 .grad {
+    background: linear-gradient(120deg, var(--accent), #7b6bff 65%, #b06bff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { margin: 0 0 26px; font-size: 16.5px; color: var(--text-2); max-width: 560px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .hero-note { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+  .chip {
+    font-size: 12px; font-weight: 600; color: var(--text-2); background: #fff;
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+  }
+
+  /* 产品预览 */
+  .preview { position: relative; }
+  .preview::after {
+    content: ""; position: absolute; inset: 8% 4% -6% 4%; z-index: -1;
+    background: radial-gradient(60% 60% at 50% 50%, rgba(47, 107, 255, .2), transparent 72%);
+    filter: blur(28px);
+  }
+  .window {
+    background: #fff; border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+    box-shadow: var(--shadow-lg); transform: perspective(1400px) rotateY(-5deg) rotateX(2deg);
+    transition: transform .4s ease;
+  }
+  .preview:hover .window { transform: perspective(1400px) rotateY(0deg) rotateX(0deg); }
+  .win-bar { display: flex; align-items: center; gap: 7px; padding: 11px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .win-bar i { width: 9px; height: 9px; border-radius: 50%; background: #e2e6ef; }
+  .win-bar i:nth-child(1) { background: #ffb3ad; }
+  .win-bar i:nth-child(2) { background: #ffd899; }
+  .win-bar i:nth-child(3) { background: #a9e6b8; }
+  .win-bar span { margin-left: 8px; font-size: 11px; color: var(--muted); }
+  .win-body { display: grid; grid-template-columns: 152px 1fr; min-height: 396px; }
+  .mock-side { border-right: 1px solid var(--border); padding: 12px 10px; background: #fff; }
+  .mock-logo { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; margin-bottom: 12px; }
+  .mock-logo b { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-size: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .mock-search { height: 24px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 10px; }
+  .mock-proj { display: flex; align-items: center; gap: 6px; padding: 6px 6px; border-radius: 6px; font-size: 10px; color: var(--text-2); }
+  .mock-proj.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .mock-proj i { width: 5px; height: 5px; border-radius: 50%; background: #c8cfdd; }
+  .mock-proj.on i { background: var(--accent); }
+  .mock-proj em { margin-left: auto; font-style: normal; font-size: 8.5px; color: var(--muted); }
+  .mock-sub { margin: 2px 0 2px 14px; padding: 4px 6px; border-radius: 5px; font-size: 9px; color: var(--muted); display: flex; justify-content: space-between; }
+  .mock-sub.hot { background: #eef7f1; color: var(--green); }
+  .mock-main { padding: 13px 14px; background: var(--bg); }
+  .mock-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .mock-metric { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 8px 9px; }
+  .mock-metric span { font-size: 8.5px; color: var(--muted); }
+  .mock-metric strong { display: block; font-size: 14px; letter-spacing: -.4px; margin-top: 2px; }
+  .mock-metric small { font-size: 8px; color: var(--muted); }
+  .mock-panel { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; }
+  .mock-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .mock-panel-head b { font-size: 10px; }
+  .mock-panel-head span { font-size: 8px; color: var(--green); background: #e8f7ee; border-radius: 999px; padding: 1px 6px; }
+  .mock-chart { width: 100%; height: 118px; }
+  .mock-grid { stroke: #eef1f7; stroke-width: 1; }
+  .mock-line { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .mock-node { fill: #fff; stroke: var(--accent); stroke-width: 1.8; }
+
+  /* 数据条 */
+  .stats { padding: 18px 0 6px; }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .stat { padding: 24px 22px; border-right: 1px solid var(--border); }
+  .stat:last-child { border-right: 0; }
+  .stat b { display: block; font-size: 27px; letter-spacing: -.8px; line-height: 1.2; }
+  .stat b em { font-style: normal; font-size: 14px; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+
+  /* 通用区块 */
+  section { padding: 76px 0; }
+  .sec-head { max-width: 680px; margin: 0 auto 42px; text-align: center; }
+  .sec-tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+    color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 4px 12px;
+  }
+  .sec-head h2 { margin: 14px 0 10px; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -1px; line-height: 1.2; }
+  .sec-head p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* 功能卡片 */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature {
+    position: relative; background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px 22px; box-shadow: var(--shadow); transition: transform .2s, box-shadow .2s, border-color .2s;
+    overflow: hidden;
+  }
+  .feature::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(240px 140px at 88% 0%, rgba(47, 107, 255, .07), transparent 70%);
+    opacity: 0; transition: opacity .25s;
+  }
+  .feature:hover { transform: translateY(-4px); border-color: #cfdcff; box-shadow: 0 20px 44px rgba(30, 50, 110, .11); }
+  .feature:hover::after { opacity: 1; }
+  .f-icon {
+    width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 15px;
+  }
+  .f-icon svg { width: 22px; height: 22px; }
+  .feature h3 { margin: 0 0 7px; font-size: 16.5px; letter-spacing: -.2px; }
+  .feature p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+  .feature .f-meta { margin-top: 12px; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .feature .f-meta b { color: var(--amber); background: var(--amber-soft); border-radius: 999px; padding: 1px 7px; font-weight: 700; }
+
+  /* 工作流 */
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
+  .step {
+    position: relative; background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 26px 22px 22px; box-shadow: var(--shadow);
+  }
+  .step::before {
+    counter-increment: step; content: "0" counter(step);
+    position: absolute; top: 18px; right: 20px; font-size: 34px; font-weight: 800;
+    color: #eef1f8; letter-spacing: -2px;
+  }
+  .step h3 { margin: 22px 0 8px; font-size: 17px; }
+  .step p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+  .step code {
+    display: inline-block; margin-top: 12px; font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px; color: var(--text-2); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  }
+  .step .f-icon { margin-bottom: 0; }
+
+  /* 安全 */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .split h2 { margin: 12px 0 14px; font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -1px; line-height: 1.2; }
+  .split p { margin: 0 0 18px; color: var(--text-2); }
+  .checklist { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .checklist li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+  .checklist svg { width: 19px; height: 19px; color: var(--green); flex: 0 0 auto; margin-top: 2px; }
+  .vault {
+    background: linear-gradient(150deg, #101a33, #1d2d55);
+    border-radius: 22px; padding: 30px; color: #dbe4ff;
+    box-shadow: var(--shadow-lg); position: relative; overflow: hidden;
+  }
+  .vault::before {
+    content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(111, 155, 255, .35), transparent 65%);
+  }
+  .vault h4 { margin: 0 0 4px; font-size: 15px; color: #fff; }
+  .vault .sub { font-size: 12px; color: #93a4cc; margin-bottom: 20px; }
+  .vault-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); font-size: 12.5px; }
+  .vault-row:last-child { border-bottom: 0; }
+  .vault-row span { color: #93a4cc; }
+  .vault-row b { font-weight: 600; color: #e8eeff; }
+  .vault-row .ok { color: #6ee7a3; }
+  .vault code { background: rgba(255, 255, 255, .08); border: 0; color: #cfe0ff; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; }
+
+  /* CTA */
+  .cta-band { padding: 0 0 76px; }
+  .cta-inner {
+    position: relative; overflow: hidden; text-align: center; color: #fff;
+    background: linear-gradient(130deg, #2457e6, #2f6bff 45%, #6f8bff);
+    border-radius: 26px; padding: 58px 28px; box-shadow: 0 30px 70px rgba(47, 107, 255, .3);
+  }
+  .cta-inner::before, .cta-inner::after {
+    content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .12);
+  }
+  .cta-inner::before { width: 300px; height: 300px; left: -110px; top: -140px; }
+  .cta-inner::after { width: 240px; height: 240px; right: -90px; bottom: -130px; }
+  .cta-inner h2 { margin: 0 0 12px; font-size: clamp(26px, 3.6vw, 40px); letter-spacing: -1px; }
+  .cta-inner p { margin: 0 auto 26px; max-width: 560px; color: #dce6ff; font-size: 15px; }
+  .cta-inner .btn { background: #fff; color: var(--accent); border-color: transparent; }
+  .cta-inner .btn:hover { box-shadow: 0 12px 28px rgba(10, 25, 80, .25); }
+  .cta-inner .btn.ghost { background: rgba(255, 255, 255, .14); color: #fff; }
+  .cta-inner .btn.ghost:hover { background: rgba(255, 255, 255, .22); }
+  .cta-inner .hero-actions { justify-content: center; }
+
+  /* 页脚 */
+  footer { border-top: 1px solid var(--border); padding: 34px 0 40px; }
+  .foot-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+  .foot-brand { display: flex; gap: 12px; align-items: flex-start; }
+  .foot-brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); max-width: 330px; }
+  .foot-meta { font-size: 12px; color: var(--muted); text-align: right; }
+  .foot-meta a { color: var(--text-2); }
+  .foot-meta a:hover { color: var(--accent); }
+
+  /* 动效 */
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 1024px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .preview { max-width: 620px; }
+    .features { grid-template-columns: repeat(2, 1fr); }
+    .split { grid-template-columns: 1fr; gap: 30px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+  }
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    .hero { padding: 46px 0 30px; }
+    .features, .flow { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .stat { border-right: 0; border-bottom: 1px solid var(--border); }
+    .stat:last-child { border-bottom: 0; }
+    .win-body { grid-template-columns: 1fr; }
+    .mock-side { display: none; }
+    .sec-head { margin-bottom: 30px; }
+    section { padding: 54px 0; }
+    .foot-meta { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">T</span>
+      <span>Trae Admin<small>积分与项目管理后台</small></span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#flow">快速开始</a>
+      <a href="#privacy">安全</a>
+      <a href="http://localhost:8791/dashboard/">管理后台</a>
+    </div>
+    <div class="nav-cta">
+      <a class="btn primary" href="http://localhost:8791/dashboard/">
+        打开后台
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 9h9.2l-3.6-3.6L11 4l6 6-6 6-1.4-1.4L13.2 11H4V9Z"/></svg>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="dot"></span>本地运行 · 数据不出本机</span>
+      <h1>看清每一分积分，<br /><span class="grad">找回每一个项目。</span></h1>
+      <p class="lede">
+        账号、套餐、积分一屏概览；用量自动同步并缓存到本地 SQLite。
+        项目与会话层级浏览，搜索即定位，还能把每一次消耗对应到具体讨论。
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary lg" href="http://localhost:8791/dashboard/">
+          打开管理后台
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 9h9.2l-3.6-3.6L11 4l6 6-6 6-1.4-1.4L13.2 11H4V9Z"/></svg>
+        </a>
+        <a class="btn ghost lg" href="#features">查看功能</a>
+      </div>
+      <div class="hero-note">默认地址 127.0.0.1:8791 · 由 PM2 托管 · Trae 重启不影响</div>
+      <div class="chips">
+        <span class="chip">Node 24</span>
+        <span class="chip">SQLite 本地缓存</span>
+        <span class="chip">官方用量接口</span>
+        <span class="chip">PM2 常驻</span>
+        <span class="chip">登录态复用</span>
+        <span class="chip">MIT License</span>
+      </div>
+    </div>
+
+    <div class="preview" aria-hidden="true">
+      <div class="window">
+        <div class="win-bar"><i></i><i></i><i></i><span>Trae 管理后台</span></div>
+        <div class="win-body">
+          <aside class="mock-side">
+            <div class="mock-logo"><b>T</b>Trae Admin</div>
+            <div class="mock-search"></div>
+            <div class="mock-proj on"><i></i>gpt_map<em>13</em></div>
+            <div class="mock-sub hot">当前会话 <span>≈12.0</span></div>
+            <div class="mock-sub">配置插件 <span>≈3.1</span></div>
+            <div class="mock-proj"><i></i>douyin_zhibo<em>6</em></div>
+            <div class="mock-proj"><i></i>trae_pm<em>2</em></div>
+            <div class="mock-proj"><i></i>auto_mind_node<em>5</em></div>
+            <div class="mock-proj"><i></i>trae_feishu_bridge<em>6</em></div>
+          </aside>
+          <div class="mock-main">
+            <div class="mock-metrics">
+              <div class="mock-metric"><span>今日消耗</span><strong>1,276.84</strong><small>积分</small></div>
+              <div class="mock-metric"><span>近 7 天</span><strong>5,461.48</strong><small>积分</small></div>
+              <div class="mock-metric"><span>剩余积分</span><strong>878.37</strong><small>积分</small></div>
+            </div>
+            <div class="mock-panel">
+              <div class="mock-panel-head"><b>近 14 天积分趋势</b><span>最近同步</span></div>
+              <svg class="mock-chart" viewBox="0 0 320 118" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2f6bff" stop-opacity=".22"/>
+                    <stop offset="100%" stop-color="#2f6bff" stop-opacity=".01"/>
+                  </linearGradient>
+                </defs>
+                <line class="mock-grid" x1="0" y1="24" x2="320" y2="24"/>
+                <line class="mock-grid" x1="0" y1="54" x2="320" y2="54"/>
+                <line class="mock-grid" x1="0" y1="84" x2="320" y2="84"/>
+                <path d="M0 92 C22 90 40 95 58 93 C78 90 88 84 104 86 C120 88 132 70 150 66 C168 62 178 22 196 18 C214 14 226 40 244 46 C262 52 274 80 292 78 C306 77 314 62 320 60 L320 110 L0 110 Z" fill="url(#mg)"/>
+                <path d="M0 92 C22 90 40 95 58 93 C78 90 88 84 104 86 C120 88 132 70 150 66 C168 62 178 22 196 18 C214 14 226 40 244 46 C262 52 274 80 292 78 C306 77 314 62 320 60" class="mock-line"/>
+                <circle cx="104" cy="86" r="2.6" class="mock-node"/>
+                <circle cx="150" cy="66" r="2.6" class="mock-node"/>
+                <circle cx="196" cy="18" r="2.6" class="mock-node"/>
+                <circle cx="244" cy="46" r="2.6" class="mock-node"/>
+                <circle cx="292" cy="78" r="2.6" class="mock-node"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="stats reveal" style="padding-top: 10px;">
+  <div class="wrap stats-grid">
+    <div class="stat"><b>90<em>天</em></b><span>积分用量回溯范围</span></div>
+    <div class="stat"><b>14<em>天</em></b><span>消耗趋势可视化</span></div>
+    <div class="stat"><b>10<em>分钟</em></b><span>自动同步检查间隔</span></div>
+    <div class="stat"><b>100<em>%</em></b><span>数据保存在本机</span></div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">核心功能</span>
+      <h2>把散落在本机的 Trae 数据，整理成一张清晰的账</h2>
+      <p>从账号套餐到每一次积分消耗，再到项目里的每一段讨论，都能在这里对上号。</p>
+    </div>
+    <div class="features">
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke-linecap="round"/></svg></div>
+        <h3>账号与套餐总览</h3>
+        <p>头像、昵称、套餐、额度、已用与余额集中呈现，登录态与注册信息一并展示。</p>
+        <div class="f-meta"><b>官方接口</b> 账号信息与权益包实时读取</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h16" stroke-linecap="round"/><path d="M7 15l4-5 3 3 4-6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>积分趋势与明细</h3>
+        <p>近 14 天曲线 + 最近 200 条轮次明细，时间、模型、积分、轮次 ID 一目了然。</p>
+        <div class="f-meta"><b>精确值</b> 总量与明细以官方用量为准</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6" stroke-linecap="round"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6" stroke-linecap="round"/></svg></div>
+        <h3>本地 SQLite 缓存</h3>
+        <p>同步结果落库到本机 SQLite，断网也能查看历史，重启不丢数据、不重复拉取。</p>
+        <div class="f-meta"><b>WAL 模式</b> 轻量、免部署、可随时备份</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h7v5H4zM13 6h7v5h-7zM8 13h8v5H8z" stroke-linejoin="round"/><path d="M7.5 11v2h9v-2M12 13v0" stroke-linecap="round"/></svg></div>
+        <h3>项目 → 会话层级</h3>
+        <p>按照本地 Trae 项目聚合会话，展开即可看到每个讨论的标题、时间与消耗。</p>
+        <div class="f-meta"><b>真实映射</b> 来自 state.vscdb 与 renderer 日志</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5" stroke-linecap="round"/></svg></div>
+        <h3>搜索即定位</h3>
+        <p>同时匹配项目名与会话标题，高亮命中片段；点击结果自动退出搜索并定位到该项目。</p>
+        <div class="f-meta"><b>键盘友好</b> 按 / 聚焦，Esc 清空</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 9h8M8 13h5" stroke-linecap="round"/></svg></div>
+        <h3>未归属会话归集</h3>
+        <p>暂时无法映射到项目的会话统一收进「未归属」，不再混进其他项目里。</p>
+        <div class="f-meta"><b>持续补全</b> 在 Trae 打开项目后自动校正</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>一键复制与核对</h3>
+        <p>User ID、项目路径、Session ID、轮次 ID、数据库路径均可一键复制，方便排查对账。</p>
+        <div class="f-meta"><b>细节到位</b> 复制成功有轻提示</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4.4-2.9 7.9-7 10-4.1-2.1-7-5.6-7-10V6l7-3Z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>登录态复用</h3>
+        <p>复用浏览器 Profile 的登录 Cookie，无需反复扫码；登录窗口关闭即取消，不会卡住。</p>
+        <div class="f-meta"><b>自动回退</b> Chrome 不可用时切换 Edge</div>
+      </article>
+      <article class="feature reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01" stroke-linecap="round"/></svg></div>
+        <h3>PM2 常驻与自动同步</h3>
+        <p>由 PM2 托管，Trae 重启不影响后台；每 10 分钟自动检查，超过 30 分钟才重新拉取。</p>
+        <div class="f-meta"><b>省心</b> 只在本机 127.0.0.1 监听</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="flow" style="background: linear-gradient(180deg, transparent, #fff 30%, #fff 70%, transparent);">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">快速开始</span>
+      <h2>三步开始，数据立刻可见</h2>
+      <p>不需要额外服务，不需要上传任何数据，启动后打开浏览器即可。</p>
+    </div>
+    <div class="flow">
+      <article class="step reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7 9l2.5 2L7 13M11 14h5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>启动本地服务</h3>
+        <p>安装依赖后由 PM2 拉起，服务常驻在本机，Trae 重启也不受影响。</p>
+        <code>pm2 start ecosystem.config.cjs</code>
+      </article>
+      <article class="step reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg></div>
+        <h3>复用登录态</h3>
+        <p>已登录直接同步；需要时打开登录窗口完成一次登录，之后自动复用。</p>
+        <code>npm run login</code>
+      </article>
+      <article class="step reveal">
+        <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v4m0 8v4M4 12h4m8 0h4" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4"/></svg></div>
+        <h3>同步并浏览</h3>
+        <p>同步用量与套餐，随后在左侧按项目展开讨论，搜索、复制、对账都在一页完成。</p>
+        <code>http://127.0.0.1:8791/</code>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap split">
+    <div class="reveal">
+      <span class="sec-tag">安全与隐私</span>
+      <h2>你的数据和登录态，只留在自己的电脑上</h2>
+      <p>后台默认只监听 127.0.0.1，不对外提供服务；积分为本地缓存，登录 Cookie 保存在本机浏览器 Profile 中。</p>
+      <ul class="checklist">
+        <li><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l6 2.5V10c0 3.8-2.5 6.7-6 8-3.5-1.3-6-4.2-6-8V4.5L10 2Zm-1.1 10.7l4.3-4.3-1.3-1.3-3 3-1.4-1.4-1.3 1.3 2.7 2.7Z"/></svg>仅本机监听，不暴露公网端口</li>
+        <li><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l6 2.5V10c0 3.8-2.5 6.7-6 8-3.5-1.3-6-4.2-6-8V4.5L10 2Zm-1.1 10.7l4.3-4.3-1.3-1.3-3 3-1.4-1.4-1.3 1.3 2.7 2.7Z"/></svg>Token、Cookie、SQLite 缓存均在本机</li>
+        <li><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l6 2.5V10c0 3.8-2.5 6.7-6 8-3.5-1.3-6-4.2-6-8V4.5L10 2Zm-1.1 10.7l4.3-4.3-1.3-1.3-3 3-1.4-1.4-1.3 1.3 2.7 2.7Z"/></svg>运行时数据目录默认不进入 Git</li>
+        <li><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l6 2.5V10c0 3.8-2.5 6.7-6 8-3.5-1.3-6-4.2-6-8V4.5L10 2Zm-1.1 10.7l4.3-4.3-1.3-1.3-3 3-1.4-1.4-1.3 1.3 2.7 2.7Z"/></svg>估算值明确标注，精确值单独成表</li>
+      </ul>
+    </div>
+    <div class="vault reveal">
+      <h4>本地数据概览</h4>
+      <div class="sub">所有内容都保存在自己的电脑上</div>
+      <div class="vault-row"><span>服务监听</span><b>127.0.0.1:8791</b></div>
+      <div class="vault-row"><span>积分缓存</span><b class="ok">本地 SQLite</b></div>
+      <div class="vault-row"><span>登录态</span><b>browser-profile</b></div>
+      <div class="vault-row"><span>历史回溯</span><b>90 天</b></div>
+      <div class="vault-row"><span>运行时目录</span><b><code>data/</code> 已忽略</b></div>
+      <div class="vault-row"><span>对外上传</span><b class="ok">无</b></div>
+    </div>
+  </div>
+</section>
+
+<div class="cta-band">
+  <div class="wrap">
+    <div class="cta-inner reveal">
+      <h2>现在打开你的积分账本</h2>
+      <p>账号、套餐、积分与项目会话已经就位。启动服务，打开浏览器，开始对账。</p>
+      <div class="hero-actions">
+        <a class="btn lg" href="http://localhost:8791/dashboard/">
+          打开管理后台
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 9h9.2l-3.6-3.6L11 4l6 6-6 6-1.4-1.4L13.2 11H4V9Z"/></svg>
+        </a>
+        <a class="btn ghost lg" href="#features">再看功能</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <span class="brand-mark">T</span>
+      <div>
+        <strong>Trae Admin</strong>
+        <p>面向 Trae 本地数据的积分与项目管理后台。轻量、离线、可自托管。</p>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <div>Node 24 · SQLite · PM2 · Playwright</div>
+      <div style="margin-top:6px">© <span id="year">2026</span> Trae Admin · MIT License · 仅本机使用</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const nav = document.getElementById('nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      }
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+  );
+  for (const el of document.querySelectorAll('.reveal')) observer.observe(el);
+</script>
+</body>
+</html>
+
