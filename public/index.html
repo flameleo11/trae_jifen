@@ -62,6 +62,16 @@
   .nav-links { display: flex; align-items: center; gap: 26px; font-size: 13.5px; color: var(--text-2); }
   .nav-links a { position: relative; padding: 4px 0; }
   .nav-links a:hover { color: var(--accent); }
+  .nav-invite {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 0; border: 0; background: none; color: var(--text-2);
+  }
+  .nav-invite:hover { color: var(--accent); }
+  .nav-invite svg { width: 14px; height: 14px; }
+  .nav-invite:focus-visible, .foot-invite:focus-visible, .inline-invite:focus-visible, .invite-fab:focus-visible {
+    outline: 2px solid rgba(47, 107, 255, .38);
+    outline-offset: 3px;
+  }
   .nav-cta { display: flex; align-items: center; gap: 10px; }
 
   /* 按钮 */
@@ -303,13 +313,6 @@
   .author:focus-visible::after, .author:focus-visible::before { opacity: 1; }
 
   /* 邀请入口 */
-  .chip.invite {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: var(--accent-soft); border-color: #d6e2ff; color: var(--accent);
-  }
-  .chip.invite:hover { border-color: #b9cdff; background: #f1f5ff; }
-  .chip.invite svg { width: 13px; height: 13px; }
-
   .foot-links { align-items: center; }
   .foot-invite {
     display: inline-flex; align-items: center; gap: 6px;
@@ -425,6 +428,10 @@
       <a href="#features">功能</a>
       <a href="#flow">快速开始</a>
       <a href="#privacy">安全</a>
+      <button type="button" class="nav-invite" data-invite-trigger aria-haspopup="dialog" aria-expanded="false" title="邀请注册 Trae，新用户得 2,500 积分">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5c-.9 0-1.7.5-2.1 1.2H5.5A1.5 1.5 0 0 0 4 5.2v1.3h12V5.2a1.5 1.5 0 0 0-1.5-1.5h-2.4A2.5 2.5 0 0 0 10 2.5Zm0 1.5c.4 0 .8.3.9.7H9.1c.1-.4.5-.7.9-.7ZM4 7.5v2h5v-2H4Zm7 0v2h5v-2h-5Zm-7 3v6a1 1 0 0 0 1 1h4v-7H4Zm6 7h4a1 1 0 0 0 1-1v-6h-5v7Z"/></svg>
+        邀请有礼
+      </button>
       <a href="/dashboard/">管理后台</a>
     </div>
     <div class="nav-cta">
@@ -460,10 +467,6 @@
         <span class="chip">PM2 常驻</span>
         <span class="chip">登录态复用</span>
         <span class="chip">MIT License</span>
-        <button type="button" class="chip invite" data-invite-trigger aria-haspopup="dialog" aria-expanded="false" title="邀请注册 Trae，新用户得 2,500 积分">
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5c-.9 0-1.7.5-2.1 1.2H5.5A1.5 1.5 0 0 0 4 5.2v1.3h12V5.2a1.5 1.5 0 0 0-1.5-1.5h-2.4A2.5 2.5 0 0 0 10 2.5Zm0 1.5c.4 0 .8.3.9.7H9.1c.1-.4.5-.7.9-.7ZM4 7.5v2h5v-2H4Zm7 0v2h5v-2h-5Zm-7 3v6a1 1 0 0 0 1 1h4v-7H4Zm6 7h4a1 1 0 0 0 1-1v-6h-5v7Z"/></svg>
-          邀请 +2,500
-        </button>
       </div>
     </div>
 
