@@ -156,7 +156,12 @@
             <h3>积分消耗明细</h3>
             <p id="usageSub" class="muted">按轮次统计，最近 200 条</p>
           </div>
-          <span id="usageCount" class="pill muted">—</span>
+          <div class="usage-tools">
+            <select id="usageProjectFilter" class="select" aria-label="按项目筛选积分明细">
+              <option value="">全部项目</option>
+            </select>
+            <span id="usageCount" class="pill muted">—</span>
+          </div>
         </header>
         <div id="usageBody" class="detail-body"></div>
       </section>

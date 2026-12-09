@@ -208,6 +208,15 @@ mark { background: #ffe58f; color: inherit; border-radius: 3px; padding: 0 1px; 
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .panel-head h3 { margin: 0; font-size: 14px; }
 .panel-head p { margin: 2px 0 0; font-size: 11.5px; }
+.usage-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+.select {
+  height: 28px; max-width: 190px; padding: 0 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); color: var(--text-2);
+  font: inherit; font-size: 11.5px; outline: none; cursor: pointer;
+}
+.select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.project-cell { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { font-size: 11px; padding: 2px 8px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); white-space: nowrap; }
 .pill.muted { color: var(--muted); }
 .pill.ok { color: var(--green); background: var(--green-soft); border-color: #cdeed9; }

@@ -6,7 +6,8 @@ const state = {
   expanded: new Set(),
   selectedProjectId: null,
   polling: null,
-  selectedSessionId: null
+  selectedSessionId: null,
+  usageProject: ''
 };
 
 const UNMATCHED_ID = '__unmatched__';
@@ -26,7 +27,8 @@ const els = {
   syncBanner: $('#syncBanner'),
   toast: $('#toast'),
   pageTitle: $('#pageTitle'),
-  pageSub: $('#pageSub')
+  pageSub: $('#pageSub'),
+  usageProjectFilter: $('#usageProjectFilter')
 };
 
 /* ---------------- 工具函数 ---------------- */
@@ -592,26 +594,63 @@ function renderUsage() {
   const rows = state.data?.usageTurns || [];
   const body = $('#usageBody');
   const count = $('#usageCount');
+  const filter = els.usageProjectFilter;
+
   if (!rows.length) {
+    filter.innerHTML = '<option value="">全部项目</option>';
+    filter.disabled = true;
+    state.usageProject = '';
     body.innerHTML = '<div class="empty">暂无积分明细，点击「同步积分」后加载。</div>';
     count.textContent = '—';
     count.className = 'pill muted';
     return;
   }
-  const total = rows.reduce((sum, row) => sum + (Number(row.credits) || 0), 0);
-  count.textContent = `${rows.length} 轮 · ${formatCredits(total)} 积分`;
+
+  const projects = new Map();
+  for (const row of rows) {
+    const key = row.projectId || '__none';
+    if (!projects.has(key)) projects.set(key, row.projectId ? row.projectName || '未命名项目' : '未归属');
+  }
+  const options = [...projects.entries()].sort((a, b) => a[1].localeCompare(b[1], 'zh-CN'));
+  if (state.usageProject && !projects.has(state.usageProject)) state.usageProject = '';
+
+  filter.innerHTML =
+    '<option value="">全部项目</option>' +
+    options
+      .map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`)
+      .join('');
+  filter.value = state.usageProject;
+  filter.disabled = false;
+
+  const filtered = state.usageProject
+    ? rows.filter((row) => (row.projectId || '__none') === state.usageProject)
+    : rows;
+  const total = filtered.reduce((sum, row) => sum + (Number(row.credits) || 0), 0);
+  count.textContent = `${filtered.length} 轮 · ${formatCredits(total)} 积分`;
   count.className = 'pill ok';
-  $('#usageSub').textContent = '按轮次统计，最近 200 条；时间与积分来自官方用量接口';
+
+  if (state.usageProject) {
+    $('#usageSub').textContent = `项目「${projects.get(state.usageProject) || '未归属'}」· 共 ${filtered.length} 轮`;
+  } else {
+    $('#usageSub').textContent = `按轮次统计，共 ${rows.length} 轮；可按项目筛选`;
+  }
+
+  if (!filtered.length) {
+    body.innerHTML = '<div class="empty">该项目暂无积分记录。</div>';
+    return;
+  }
+
   body.innerHTML = `
     <div class="table-wrap">
       <table>
-        <thead><tr><th>时间</th><th>内容</th><th>模型</th><th>积分</th><th>轮次 ID</th></tr></thead>
+        <thead><tr><th>时间</th><th>项目</th><th>内容</th><th>模型</th><th>积分</th><th>轮次 ID</th></tr></thead>
         <tbody>
-          ${rows
+          ${filtered
             .map(
               (row) => `
             <tr>
               <td class="time">${escapeHtml(formatTime(row.createdAt))}</td>
+              <td class="project-cell" title="${escapeHtml(row.projectName || '未归属')}">${escapeHtml(row.projectName || '未归属')}</td>
               <td class="title-cell" title="${escapeHtml(row.title || '')}">${escapeHtml(row.title || '—')}</td>
               <td class="time">${escapeHtml(row.model || '—')}</td>
               <td class="credits">${formatCredits(row.credits)}</td>
@@ -766,6 +805,11 @@ function bindEvents() {
   els.collapseAll.addEventListener('click', () => {
     state.expanded.clear();
     renderProjects();
+  });
+
+  els.usageProjectFilter.addEventListener('change', () => {
+    state.usageProject = els.usageProjectFilter.value;
+    renderUsage();
   });
 
   els.projectList.addEventListener('click', (event) => {

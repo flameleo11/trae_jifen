@@ -159,8 +159,11 @@ function buildOverview() {
     createdAt: record.createdAt,
     credits: record.credits,
     model: record.payload?.model_name || '',
-    mode: record.payload?.mode || ''
+    mode: record.payload?.mode || '',
+    projectId: null,
+    projectName: ''
   }));
+  const turnById = new Map(turnRows.map((row) => [row.id, row]));
 
   // 日志 metadata 提供 turn_id -> chat_session_id 的精确映射
   const turnSessionMap = new Map(listTurnSessions().map((row) => [row.turnId, row.sessionId]));
@@ -172,6 +175,8 @@ function buildOverview() {
     if (!session) continue;
     session.credits = round((Number(session.credits) || 0) + (Number(turn.credits) || 0));
     exactTurns.add(turn.sessionId);
+    const turnRow = turnById.get(turn.sessionId);
+    if (turnRow) turnRow.projectId = session.projectId || projectMap.get(session.id) || null;
   }
 
   // 未能精确匹配的轮次，按会话时间窗口保守估算
@@ -199,6 +204,13 @@ function buildOverview() {
     const candidate = matches[0];
     candidate.credits = round((Number(candidate.credits) || 0) + (Number(turn.credits) || 0));
     candidate.creditsEstimated = true;
+    const turnRow = turnById.get(turn.sessionId);
+    if (turnRow) turnRow.projectId = candidate.projectId || projectMap.get(candidate.id) || null;
+  }
+
+  for (const row of turnRows) {
+    const project = row.projectId ? projectById.get(row.projectId) : null;
+    row.projectName = project?.name || '未归属';
   }
 
   const unmatched = [];
@@ -301,7 +313,7 @@ function buildOverview() {
     },
     projects,
     unmatchedSessions: unmatched,
-    usageTurns: turnRows.slice(0, 200),
+    usageTurns: turnRows.slice(0, 2000),
     meta: {
       stateAvailable: state.available,
       stateError: state.error,
