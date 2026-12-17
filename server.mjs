@@ -291,6 +291,30 @@ function buildOverview() {
     series.push({ date: key, credits: seriesMap.get(key) || 0 });
   }
 
+  // 每个项目近 14 天的每日积分，供前端按项目切换趋势图
+  const projectSeriesMap = new Map();
+  for (const record of usageRecords) {
+    const key = cnDateKey(record.createdAt);
+    if (!key) continue;
+    if (Date.parse(record.createdAt) < cnMidnight(13)) continue;
+    const turn = turnById.get(record.sessionId);
+    const projectId = turn?.projectId || '__none';
+    let dayMap = projectSeriesMap.get(projectId);
+    if (!dayMap) {
+      dayMap = new Map();
+      projectSeriesMap.set(projectId, dayMap);
+    }
+    dayMap.set(key, round((dayMap.get(key) || 0) + (Number(record.credits) || 0)));
+  }
+  const seriesByProject = {};
+  for (const [projectId, dayMap] of projectSeriesMap) {
+    seriesByProject[projectId] = [];
+    for (let offset = 13; offset >= 0; offset -= 1) {
+      const key = cnDateKey(new Date(cnMidnight(offset)).toISOString());
+      seriesByProject[projectId].push({ date: key, credits: dayMap.get(key) || 0 });
+    }
+  }
+
   const snapshot = latestSnapshot();
   const plan = getKv('trae_plan', null);
   const syncMeta = getKv('sync_meta', {});
@@ -307,6 +331,7 @@ function buildOverview() {
       sessionCount: sessions.size,
       turnCount: usageRecords.length,
       series,
+      seriesByProject,
       lastSyncedAt: syncMeta.collectedAt || snapshot?.collectedAt || null,
       lastSyncError: syncMeta.error || null,
       needLogin: Boolean(syncMeta.needLogin)

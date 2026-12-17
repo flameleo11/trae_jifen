@@ -61,6 +61,12 @@
 
       <div id="syncBanner" class="sync-banner" hidden></div>
 
+      <div id="focusBar" class="focus-bar">
+        <span class="focus-label">统计范围</span>
+        <span id="focusName" class="focus-value">全部项目</span>
+        <button id="focusReset" class="focus-reset" type="button" hidden>返回全部</button>
+      </div>
+
       <section class="summary-grid">
         <article class="card identity-card">
           <div class="avatar-wrap">
@@ -160,6 +166,7 @@
             <select id="usageProjectFilter" class="select" aria-label="按项目筛选积分明细">
               <option value="">全部项目</option>
             </select>
+            <button id="usageReset" class="usage-reset" type="button" hidden>查看全部</button>
             <span id="usageCount" class="pill muted">—</span>
           </div>
         </header>

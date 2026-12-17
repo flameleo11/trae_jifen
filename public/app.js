@@ -6,8 +6,7 @@ const state = {
   expanded: new Set(),
   selectedProjectId: null,
   polling: null,
-  selectedSessionId: null,
-  usageProject: ''
+  selectedSessionId: null
 };
 
 const UNMATCHED_ID = '__unmatched__';
@@ -28,7 +27,11 @@ const els = {
   toast: $('#toast'),
   pageTitle: $('#pageTitle'),
   pageSub: $('#pageSub'),
-  usageProjectFilter: $('#usageProjectFilter')
+  usageProjectFilter: $('#usageProjectFilter'),
+  usageReset: $('#usageReset'),
+  focusBar: $('#focusBar'),
+  focusName: $('#focusName'),
+  focusReset: $('#focusReset')
 };
 
 /* ---------------- 工具函数 ---------------- */
@@ -68,6 +71,14 @@ function formatCredits(value) {
   const number = Number(value);
   if (number === -1) return '不限';
   return number.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+}
+
+// 项目积分汇总：向上取整为整数，避免小数位造成误读
+function formatCreditsCeil(value) {
+  if (value == null || value === '' || !Number.isFinite(Number(value))) return '—';
+  const number = Number(value);
+  if (number === -1) return '不限';
+  return Math.ceil(number).toLocaleString('zh-CN');
 }
 
 function formatTime(iso) {
@@ -165,11 +176,53 @@ function allProjects() {
   return projects;
 }
 
+function focusedProject() {
+  return allProjects().find((project) => project.id === state.selectedProjectId) || null;
+}
+
+// 积分明细中的项目键：未归属会话用 __none 与 usageTurns 对齐
+function usageScopeId() {
+  if (!state.selectedProjectId) return '';
+  return state.selectedProjectId === UNMATCHED_ID ? '__none' : state.selectedProjectId;
+}
+
+function renderFocusBar() {
+  const project = focusedProject();
+  if (project) {
+    els.focusBar.classList.add('is-active');
+    els.focusName.textContent = `项目「${project.name}」`;
+    els.focusReset.hidden = false;
+    els.pageTitle.textContent = project.name;
+    els.pageSub.textContent = `${project.sessions?.length || 0} 条讨论 · 积分统计已切换到该项目`;
+  } else {
+    els.focusBar.classList.remove('is-active');
+    els.focusName.textContent = '全部项目';
+    els.focusReset.hidden = true;
+    els.pageTitle.textContent = '概览';
+    els.pageSub.textContent = 'Trae 账号与积分使用情况';
+  }
+}
+
+function setProjectFocus(projectId) {
+  state.selectedProjectId = projectId || null;
+  renderFocusBar();
+  renderProjects();
+  renderDetail();
+  renderChart();
+  renderUsage();
+}
+
+function clearProjectFocus() {
+  state.selectedSessionId = null;
+  setProjectFocus(null);
+}
+
 /* ---------------- 渲染 ---------------- */
 
 function renderAll() {
   renderUser();
   renderSummary();
+  renderFocusBar();
   renderChart();
   renderPlan();
   renderProjects();
@@ -238,13 +291,24 @@ function renderSummary() {
 }
 
 function renderChart() {
-  const series = state.data?.credits?.series ?? [];
+  const scope = usageScopeId();
+  const project = focusedProject();
+  const globalSeries = state.data?.credits?.series ?? [];
+  const projectSeries = scope ? state.data?.credits?.seriesByProject?.[scope] : null;
+  let series = globalSeries;
+  if (scope) {
+    const byDate = new Map((projectSeries || []).map((item) => [item.date, Number(item.credits) || 0]));
+    series = globalSeries.map((item) => ({ date: item.date, credits: byDate.get(item.date) || 0 }));
+  }
   const chart = $('#chart');
   const values = series.map((item) => Number(item.credits) || 0);
   const max = Math.max(...values, 0);
+  const scopeLabel = scope ? `项目「${project?.name || '未归属'}」` : '全部项目';
   if (!series.length || max === 0) {
-    chart.innerHTML = '<div class="chart-empty">暂无积分消耗数据，同步后自动生成趋势</div>';
-    $('#chartSub').textContent = '数据来自本地 SQLite 缓存';
+    chart.innerHTML = `<div class="chart-empty">${
+      scope ? `「${escapeHtml(project?.name || '未归属')}」近 14 天暂无积分消耗` : '暂无积分消耗数据，同步后自动生成趋势'
+    }</div>`;
+    $('#chartSub').textContent = scope ? `近 14 天共 0 积分 · ${scopeLabel}` : '数据来自本地 SQLite 缓存';
     return;
   }
 
@@ -317,7 +381,7 @@ function renderChart() {
     .join('');
 
   chart.innerHTML = `
-    <svg class="line-chart" viewBox="0 0 ${width} ${height}" role="group" aria-label="近 14 天积分趋势">
+    <svg class="line-chart" viewBox="0 0 ${width} ${height}" role="group" aria-label="近 14 天积分趋势 · ${escapeHtml(scopeLabel)}">
       <defs>
         <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#2f6bff" stop-opacity="0.20"/>
@@ -379,7 +443,7 @@ function renderChart() {
   chart.onmouseleave = hideTip;
 
   const total = values.reduce((sum, value) => sum + value, 0);
-  $('#chartSub').textContent = `近 14 天共 ${formatCredits(total)} 积分 · 来自本地缓存`;
+  $('#chartSub').textContent = `近 14 天共 ${formatCredits(total)} 积分 · ${scopeLabel}`;
 }
 
 function renderPlan() {
@@ -492,7 +556,7 @@ function renderProjects() {
             <span class="project-name">${highlight(project.name, query)}</span>
             <span class="project-badges">
               <span class="badge session">${project.sessions?.length || 0} 讨论</span>
-              ${project.credits ? `<span class="badge credit" title="${project.creditsEstimated ? '项目累计积分，部分轮次按会话时间窗口估算' : '项目累计积分，按日志 turn 映射精确统计'}">${project.creditsEstimated ? '≈' : ''}${formatCredits(project.credits)} 积分</span>` : ''}
+              ${project.credits ? `<span class="badge credit" title="${project.creditsEstimated ? '项目累计积分（向上取整），部分轮次按会话时间窗口估算' : '项目累计积分（向上取整），按日志 turn 映射精确统计'}">${project.creditsEstimated ? '≈' : ''}${formatCreditsCeil(project.credits)} 积分</span>` : ''}
             </span>
           </button>
           <div class="project-meta">
@@ -546,7 +610,7 @@ function renderDetail() {
   nameEl.textContent = project.name;
   pathEl.textContent = project.folder || '—';
   badge.hidden = false;
-  badge.textContent = `${project.sessions?.length || 0} 条讨论 · ${project.creditsEstimated ? '≈' : ''}${formatCredits(project.credits || 0)} 积分`;
+  badge.textContent = `${project.sessions?.length || 0} 条讨论 · ${project.creditsEstimated ? '≈' : ''}${formatCreditsCeil(project.credits || 0)} 积分`;
   if (project.isPseudo || !project.folder) {
     copyPath.hidden = true;
   } else {
@@ -595,11 +659,13 @@ function renderUsage() {
   const body = $('#usageBody');
   const count = $('#usageCount');
   const filter = els.usageProjectFilter;
+  const scope = usageScopeId();
 
   if (!rows.length) {
     filter.innerHTML = '<option value="">全部项目</option>';
     filter.disabled = true;
-    state.usageProject = '';
+    filter.value = '';
+    els.usageReset.hidden = true;
     body.innerHTML = '<div class="empty">暂无积分明细，点击「同步积分」后加载。</div>';
     count.textContent = '—';
     count.className = 'pill muted';
@@ -611,28 +677,30 @@ function renderUsage() {
     const key = row.projectId || '__none';
     if (!projects.has(key)) projects.set(key, row.projectId ? row.projectName || '未命名项目' : '未归属');
   }
+  const selected = focusedProject();
+  if (scope && !projects.has(scope)) projects.set(scope, selected?.name || '未归属');
   const options = [...projects.entries()].sort((a, b) => a[1].localeCompare(b[1], 'zh-CN'));
-  if (state.usageProject && !projects.has(state.usageProject)) state.usageProject = '';
 
   filter.innerHTML =
     '<option value="">全部项目</option>' +
     options
       .map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`)
       .join('');
-  filter.value = state.usageProject;
+  filter.value = scope;
   filter.disabled = false;
+  els.usageReset.hidden = !scope;
 
-  const filtered = state.usageProject
-    ? rows.filter((row) => (row.projectId || '__none') === state.usageProject)
+  const filtered = scope
+    ? rows.filter((row) => (row.projectId || '__none') === scope)
     : rows;
   const total = filtered.reduce((sum, row) => sum + (Number(row.credits) || 0), 0);
   count.textContent = `${filtered.length} 轮 · ${formatCredits(total)} 积分`;
   count.className = 'pill ok';
 
-  if (state.usageProject) {
-    $('#usageSub').textContent = `项目「${projects.get(state.usageProject) || '未归属'}」· 共 ${filtered.length} 轮`;
+  if (scope) {
+    $('#usageSub').textContent = `项目「${projects.get(scope) || '未归属'}」· 共 ${filtered.length} 轮 · 已联动上方趋势图`;
   } else {
-    $('#usageSub').textContent = `按轮次统计，共 ${rows.length} 轮；可按项目筛选`;
+    $('#usageSub').textContent = `按轮次统计，共 ${rows.length} 轮；点击左侧项目可联动筛选`;
   }
 
   if (!filtered.length) {
@@ -721,19 +789,15 @@ function showBanner(type, message, spinner = false) {
 function toggleProject(projectId) {
   if (state.expanded.has(projectId)) state.expanded.delete(projectId);
   else state.expanded.add(projectId);
-  state.selectedProjectId = projectId;
-  renderProjects();
-  renderDetail();
+  setProjectFocus(projectId);
 }
 
 function revealProject(projectId) {
   state.query = '';
   els.search.value = '';
   els.clearSearch.hidden = true;
-  state.selectedProjectId = projectId;
   state.expanded.add(projectId);
-  renderProjects();
-  renderDetail();
+  setProjectFocus(projectId);
   requestAnimationFrame(() => {
     const item = els.projectList.querySelector(`.project-item[data-project-id="${projectId}"]`);
     if (!item) return;
@@ -747,11 +811,9 @@ function revealProject(projectId) {
 }
 
 function selectSession(projectId, sessionId) {
-  state.selectedProjectId = projectId;
   state.selectedSessionId = sessionId;
   state.expanded.add(projectId);
-  renderProjects();
-  renderDetail();
+  setProjectFocus(projectId);
   requestAnimationFrame(() => {
     const row = document.querySelector(`[data-session-row="${sessionId}"]`);
     if (row) {
@@ -763,9 +825,6 @@ function selectSession(projectId, sessionId) {
       }, 1200);
     }
   });
-  const project = allProjects().find((item) => item.id === projectId);
-  els.pageTitle.textContent = project?.name || '项目详情';
-  els.pageSub.textContent = `${project?.sessions?.length || 0} 条讨论贴`;
 }
 
 function bindEvents() {
@@ -808,9 +867,13 @@ function bindEvents() {
   });
 
   els.usageProjectFilter.addEventListener('change', () => {
-    state.usageProject = els.usageProjectFilter.value;
-    renderUsage();
+    const value = els.usageProjectFilter.value;
+    if (!value) clearProjectFocus();
+    else setProjectFocus(value === '__none' ? UNMATCHED_ID : value);
   });
+
+  els.focusReset.addEventListener('click', clearProjectFocus);
+  els.usageReset.addEventListener('click', clearProjectFocus);
 
   els.projectList.addEventListener('click', (event) => {
     const copy = event.target.closest('[data-copy]');
